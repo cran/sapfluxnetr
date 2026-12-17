@@ -55,7 +55,7 @@ knitr::opts_chunk$set(
 # library(future)
 # 
 # # setting the plan
-# plan('multiprocess')
+# plan('multisession')
 # 
 # # metrics!!
 # daily_results_parallel <- sfn_sites_in_folder(folder) %>%
@@ -68,27 +68,4 @@ knitr::opts_chunk$set(
 # 
 # # Important to save, this way you will have access to the object in the future
 # save(daily_results_parallel, file = 'daily_results_parallel.RData')
-
-## ----max_limit, eval = FALSE--------------------------------------------------
-# # future library
-# library(future)
-# 
-# # plan sequential, not really needed, as it is the default, but for the sake of
-# # clarity
-# plant('sequential')
-# 
-# # up the limit to 1GB, this in bytes is 1014*1024^2
-# options('future.globals.maxSize' = 1014*1024^2)
-# 
-# # do the metrics
-# daily_results_limit <- sfn_sites_in_folder(folder) %>%
-#   filter_sites_by_md(
-#     si_biome %in% c("Temperate forest", 'Woodland/Shrubland'),
-#     sites = sites, metadata = sfn_metadata
-#   ) %>%
-#   read_sfn_data(folder) %>%
-#   daily_metrics(tidy = TRUE, metadata = sfn_metadata)
-# 
-# # Important to save, this way you will have access to the object in the future
-# save(daily_results_limit, file = 'daily_results_limit.RData')
 

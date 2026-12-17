@@ -12,7 +12,7 @@
 
 <meta name="author" content="Victor Granda (Sapfluxnet Team)" />
 
-<meta name="date" content="2025-07-24" />
+<meta name="date" content="2026-12-17" />
 
 <title>Memory and Parallelization</title>
 
@@ -341,7 +341,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Memory and Parallelization</h1>
 <h4 class="author">Victor Granda (Sapfluxnet Team)</h4>
-<h4 class="date">2025-07-24</h4>
+<h4 class="date">2026-12-17</h4>
 
 
 
@@ -405,11 +405,9 @@ object. This is made thenks to the <a href="https://github.com/futureverse/furrr
 uses the <a href="https://github.com/futureverse/future">future</a>
 package behind the scenes. By default, the code will run in a sequential
 process, which is the usual way the R code runs. But setting the
-<code>future::plan</code> to <code>multicore</code> (in Linux),
-<code>multisession</code> (in Windows) or <code>multiprocess</code>
-(automatically choose between the previous plans depending on the
-system) will run the code in parallel, dividing the sites between the
-available cores.</p>
+<code>future::plan</code> to <code>multicore</code> (in Linux) or
+<code>multisession</code> (in Windows) will run the code in parallel,
+dividing the sites between the available cores.</p>
 <pre><code>&gt; Be advised, parallelization usually means more RAM used, so in systems
   with less then 16GB maybe is not a good idea.
   Also, the time benefits start to show when analysing 10 sites or more.</code></pre>
@@ -417,7 +415,7 @@ available cores.</p>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">library</span>(future)</span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a></span>
 <span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co"># setting the plan</span></span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="fu">plan</span>(<span class="st">&#39;multiprocess&#39;</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="fu">plan</span>(<span class="st">&#39;multisession&#39;</span>)</span>
 <span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a></span>
 <span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co"># metrics!!</span></span>
 <span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>daily_results_parallel <span class="ot">&lt;-</span> <span class="fu">sfn_sites_in_folder</span>(folder) <span class="sc">%&gt;%</span></span>
@@ -430,36 +428,6 @@ available cores.</p>
 <span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a></span>
 <span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co"># Important to save, this way you will have access to the object in the future</span></span>
 <span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="fu">save</span>(daily_results_parallel, <span class="at">file =</span> <span class="st">&#39;daily_results_parallel.RData&#39;</span>)</span></code></pre></div>
-<div id="memory-limit" class="section level3">
-<h3>Memory limit</h3>
-<p>When using <code>furrr</code>, even in the <code>sequential</code>
-plan, the <code>future</code> package sets a limit of <span class="math inline">\(500MB\)</span> for each core. With sapfluxnet data
-this limit is easily exceeded, causing an error. To avoid this we may
-want to set the <code>future.globals.maxSize</code> limit to a higher
-value (<span class="math inline">\(1GB\)</span> for example, but the
-limit wanted really depend on the plan and the number of sites):</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="co"># future library</span></span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">library</span>(future)</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co"># plan sequential, not really needed, as it is the default, but for the sake of</span></span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co"># clarity</span></span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="fu">plant</span>(<span class="st">&#39;sequential&#39;</span>)</span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co"># up the limit to 1GB, this in bytes is 1014*1024^2 </span></span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="fu">options</span>(<span class="st">&#39;future.globals.maxSize&#39;</span> <span class="ot">=</span> <span class="dv">1014</span><span class="sc">*</span><span class="dv">1024</span><span class="sc">^</span><span class="dv">2</span>)</span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a></span>
-<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co"># do the metrics</span></span>
-<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>daily_results_limit <span class="ot">&lt;-</span> <span class="fu">sfn_sites_in_folder</span>(folder) <span class="sc">%&gt;%</span></span>
-<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>  <span class="fu">filter_sites_by_md</span>(</span>
-<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>    si_biome <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;Temperate forest&quot;</span>, <span class="st">&#39;Woodland/Shrubland&#39;</span>),</span>
-<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>    <span class="at">sites =</span> sites, <span class="at">metadata =</span> sfn_metadata</span>
-<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
-<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>  <span class="fu">read_sfn_data</span>(folder) <span class="sc">%&gt;%</span></span>
-<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>  <span class="fu">daily_metrics</span>(<span class="at">tidy =</span> <span class="cn">TRUE</span>, <span class="at">metadata =</span> sfn_metadata)</span>
-<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a></span>
-<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="co"># Important to save, this way you will have access to the object in the future</span></span>
-<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="fu">save</span>(daily_results_limit, <span class="at">file =</span> <span class="st">&#39;daily_results_limit.RData&#39;</span>)</span></code></pre></div>
-</div>
 </div>
 
 
